@@ -13,7 +13,7 @@
     "build": "npm run build -w server && npm run build -w client",
     "start": "npm run start -w server",
     "deploy": "git push origin main",
-    "predeploy:pages": "npm run build -w client",
+    "predeploy:pages": "npm run build:pages -w client",
     "deploy:pages": "gh-pages -d client/dist"
   },
   "devDependencies": {
