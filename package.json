@@ -2,16 +2,22 @@
   "name": "redoit",
   "private": true,
   "version": "0.0.0",
-  "workspaces": ["server", "client"],
+  "workspaces": [
+    "server",
+    "client"
+  ],
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w server && npm run build -w client",
     "start": "npm run start -w server",
-    "deploy": "git push origin main"
+    "deploy": "git push origin main",
+    "predeploy:pages": "npm run build -w client",
+    "deploy:pages": "gh-pages -d client/dist"
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "concurrently": "^9.1.0",
+    "gh-pages": "^6.3.0"
   }
 }
