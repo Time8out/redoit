@@ -62,7 +62,14 @@ export async function startBrowseSession(ws: WebSocket, initialUrl: string) {
 
   try {
     const desktop = DEVICE_PRESETS.desktop;
-    browser = await chromium.launch({ headless: true });
+    // --no-sandbox is required in most containerized hosts (Render, CI
+    // runners, etc.) — they don't grant the kernel capabilities Chrome's
+    // default sandbox needs, so without this the browser launches but
+    // rendering silently fails (blank frames, no error anywhere).
+    browser = await chromium.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
     const context = await browser.newContext({
       viewport: desktop.viewport,
       deviceScaleFactor: desktop.deviceScaleFactor,
