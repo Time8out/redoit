@@ -14,11 +14,14 @@ RUN npm install
 
 COPY . .
 
+# Build first, while the container still has the most headroom — tsc/vite
+# were failing with no error output (silent OOM kill, not a real compile
+# error) when this ran after the heavy Chromium+deps install below.
+RUN npm run build
+
 # System libraries Chromium needs, plus the browser binary itself, matched
 # to the installed playwright version.
 RUN npx --prefix server playwright install --with-deps chromium
-
-RUN npm run build
 
 ENV NODE_ENV=production
 EXPOSE 4000
