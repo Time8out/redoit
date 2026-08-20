@@ -45,6 +45,8 @@ export default function BrowsePage() {
   const draggingRef = useRef<{ x: number; y: number } | null>(null);
   const [previewShape, setPreviewShape] = useState<Shape | null>(null);
   const isMouseDownRef = useRef(false);
+  const lastMoveSentRef = useRef(0);
+  const pendingMoveRef = useRef<number | null>(null);
 
   const nextPinLabel = useMemo(() => shapes.filter(s => s.type === 'pin').length + 1, [shapes]);
 
@@ -131,6 +133,30 @@ export default function BrowsePage() {
     if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify(msg));
   }
 
+  // The browser fires pointermove far faster than the remote page needs to
+  // track it (100+/sec) — sending every one floods the CDP session on the
+  // server and backs up the screencast, which is what shows up as lag.
+  // Leading+trailing throttle keeps motion smooth at ~30fps while still
+  // guaranteeing the final position (e.g. right before a drag release) gets sent.
+  const MOUSE_MOVE_THROTTLE_MS = 33;
+  function sendMouseMoveThrottled(x: number, y: number, buttons: number) {
+    if (pendingMoveRef.current !== null) {
+      window.clearTimeout(pendingMoveRef.current);
+      pendingMoveRef.current = null;
+    }
+    const elapsed = performance.now() - lastMoveSentRef.current;
+    if (elapsed >= MOUSE_MOVE_THROTTLE_MS) {
+      lastMoveSentRef.current = performance.now();
+      sendInput({ type: 'mouseMove', x, y, buttons });
+    } else {
+      pendingMoveRef.current = window.setTimeout(() => {
+        lastMoveSentRef.current = performance.now();
+        sendInput({ type: 'mouseMove', x, y, buttons });
+        pendingMoveRef.current = null;
+      }, MOUSE_MOVE_THROTTLE_MS - elapsed);
+    }
+  }
+
   function toCanvasPoint(e: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
@@ -179,8 +205,7 @@ export default function BrowsePage() {
 
     if (tool === 'browse') {
       const lp = toLogicalPoint(p);
-      if (isMouseDownRef.current) sendInput({ type: 'mouseMove', x: lp.x, y: lp.y, buttons: 1 });
-      else sendInput({ type: 'mouseMove', x: lp.x, y: lp.y, buttons: 0 });
+      sendMouseMoveThrottled(lp.x, lp.y, isMouseDownRef.current ? 1 : 0);
       return;
     }
     if (!draggingRef.current || (tool !== 'rect' && tool !== 'arrow')) return;
