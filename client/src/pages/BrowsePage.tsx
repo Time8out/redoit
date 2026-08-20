@@ -79,7 +79,11 @@ export default function BrowsePage() {
     setDownloaded(false);
 
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const wsUrl = `${proto}://${window.location.hostname}:4000/ws/browse?url=${encodeURIComponent(url)}`;
+    // Dev: client (5173) and server (4000) are separate processes, so we
+    // connect directly to the backend port. Production: the server also
+    // serves the built client, so it's the same origin — no port needed.
+    const wsHost = import.meta.env.DEV ? `${window.location.hostname}:4000` : window.location.host;
+    const wsUrl = `${proto}://${wsHost}/ws/browse?url=${encodeURIComponent(url)}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 

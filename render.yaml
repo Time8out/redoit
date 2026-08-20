@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: redoit
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production

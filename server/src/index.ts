@@ -1,9 +1,13 @@
 import 'dotenv/config';
 import { createServer } from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import { WebSocketServer } from 'ws';
 import { startBrowseSession } from './lib/browserSession.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 
@@ -11,6 +15,15 @@ app.use(cors());
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+// In production, this same server also serves the built client — one
+// deployed service, one origin, so the browser's WebSocket connection
+// (same-origin) never has to deal with CORS or a separate host/port.
+if (process.env.NODE_ENV === 'production') {
+  const clientDist = path.resolve(__dirname, '../../client/dist');
+  app.use(express.static(clientDist));
+  app.get(/.*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
 
 const server = createServer(app);
 
